@@ -6,7 +6,8 @@ Browser puzzle (Baba Is You-like, Ukrainian words). Plain ES modules, no build s
 - `index.html`, `style.css`, `manifest.webmanifest`, `sw.js`, `icons/`, `fonts/`.
 - `src/engine.js` (rules + moves), `src/render.js`, `src/sound.js`, `src/main.js`, `src/levels.js` + `src/levels/chN.js` (each level stores its `solution`).
 - `tools/solve.mjs` (shortest-solution search), `tools/replay.mjs` (play moves, draw the board), `tools/lib.mjs`.
-- `tests/`: engine tests, PWA checks, every level's stored solution must win.
+- `tests/`: engine tests, PWA checks, the service worker's cache cleanup (`sw.test.js`), every level's stored solution must win.
+- `docs/ROADMAP.md` (rows, v1.0 milestone, decisions) and `docs/CHECKPOINTS.md` (newest on top).
 
 ## Commands
 - Run: `npm start` (python http.server on 8137; ES modules need a server, not `file://`).
@@ -18,7 +19,7 @@ Browser puzzle (Baba Is You-like, Ukrainian words). Plain ES modules, no build s
 ## Rules
 - After adding or changing a level, update its `solution` and run `node --test`.
 - PWA cache: add any new loaded file (new `src/levels/chN.js`, module, font, icon) to `CORE` in `sw.js`; `tests/pwa.test.js` checks the list.
-- Cache name: `.github/workflows/pages.yml` builds `_site/` with `node tools/build-site.mjs`, which ships only the game files (`SHIP` list) and sets `CACHE` in the built `sw.js` to `slovo-zakon-<first 12 chars of the commit SHA>`, then deploys with `actions/deploy-pages`. The deploy runs only once Settings → Pages → Source is "GitHub Actions"; until then Pages serves the branch and the hand-set `CACHE` in the source `sw.js` is what players get, so keep bumping it by hand (`v4` → `v5`) until the switch. After the switch the source value no longer matters.
+- Cache name: `.github/workflows/pages.yml` builds `_site/` with `node tools/build-site.mjs`, which ships only the game files (`SHIP` list) and sets `CACHE` in the built `sw.js` to `slovo-zakon-<first 12 chars of the commit SHA>`, then deploys with `actions/deploy-pages`. The deploy runs only once Settings → Pages → Source is "GitHub Actions"; until then Pages serves the branch and the hand-set `CACHE` in the source `sw.js` is what players get, so keep bumping it by hand (`v4` → `v5`) until the switch. After the switch the source value no longer matters. Every cache name must start with `slovo-zakon-`: activation deletes only older caches with that prefix, because `ifurs.github.io` also hosts other games (`tests/sw.test.js`).
 - A new top-level shipped file or folder must be added to `SHIP` in `tools/build-site.mjs`; `tests/build.test.js` checks the build.
 - Public repo on GitHub Pages: never add secrets, tokens, personal data or private notes to any file.
 - User-facing text is Ukrainian first. Phone-first layout (also works on desktop).

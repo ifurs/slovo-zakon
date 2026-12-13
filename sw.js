@@ -1,7 +1,7 @@
 // Service worker: the game works offline once it has been opened.
 // Strategy: network first (online you always get the latest version, and the copy is refreshed),
 // the cached copy when offline.
-const CACHE = 'slovo-zakon-v4';
+const CACHE = 'slovo-zakon-v5';
 const CORE = [
   './',
   'index.html',
@@ -42,7 +42,8 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // Other games share this origin (ifurs.github.io): delete only our own older caches.
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('slovo-zakon-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
