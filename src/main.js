@@ -2,46 +2,42 @@ import { loadLevel, step, parseRules, describeRules, WORDS } from './engine.js';
 import { LEVELS, CHAPTERS } from './levels.js';
 import { Renderer, clearCssCache } from './render.js';
 import { sfx, setMuted, isMuted } from './sound.js';
+import { STORE_KEY, readProgress, mergeStored, writeProgress } from './progress.js';
+import { newAttempt, recordMove, undoMove, restartAttempt } from './attempt.js';
 
 const $ = (sel) => document.querySelector(sel);
 const canvas = $('#board');
 const renderer = new Renderer(canvas);
 
-const STORE_KEY = 'slovo-zakon:v2'; // progress keyed by level name
-const OLD_STORE_KEY = 'slovo-zakon:v1'; // v1 stored indices of the first 17 levels
-const progress = loadProgress();
-
-let game = null; // { index, initial, state, rules, history, won, lost }
-
 // ---------- persistence ----------
 
-function loadProgress() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw);
-      return { done: new Set(p.done || []), muted: !!p.muted };
-    }
-    const old = JSON.parse(localStorage.getItem(OLD_STORE_KEY) || '{}');
-    const first = CHAPTERS[0].levels;
-    return { done: new Set((old.done || []).map((i) => first[i]?.name).filter(Boolean)), muted: !!old.muted };
-  } catch {
-    return { done: new Set(), muted: false };
-  }
-}
+const storage = (() => { try { return window.localStorage; } catch { return null; } })();
+const FIRST = CHAPTERS[0].levels;
+const progress = readProgress(storage, FIRST);
+
+let game = null; // { index, initial, state, moves, history, rules, won, lost }
+
 function saveProgress() {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ done: [...progress.done], muted: isMuted() }));
-  } catch { /* storage unavailable — progress lives for this session only */ }
+  progress.muted = isMuted();
+  writeProgress(storage, progress, FIRST);
 }
 setMuted(progress.muted);
+
+// Another tab saved: take its completions (never drop ours) and its sound setting.
+window.addEventListener('storage', (e) => {
+  if (e.key !== STORE_KEY && e.key !== null) return;
+  mergeStored(storage, progress, FIRST);
+  const stored = readProgress(storage, FIRST);
+  if (e.newValue) { setMuted(stored.muted); progress.muted = stored.muted; updateMuteButton(); }
+  if (!$('#menu').hidden) showMenu(true);
+});
 
 // ---------- game flow ----------
 
 function startLevel(index) {
   const level = LEVELS[index];
   const initial = loadLevel(level);
-  game = { index, initial, state: initial, rules: parseRules(initial), history: [], won: false, lost: false };
+  game = { index, ...newAttempt(initial), rules: parseRules(initial), won: false, lost: false };
   renderer.layout(game.state);
   renderer.reset(game.state);
   const chapter = CHAPTERS[level.chapter];
@@ -60,8 +56,7 @@ function turn(dir) {
   const prev = game.state;
   const r = step(prev, dir);
   if (!r.changed) { if (dir !== 'wait') sfx('bump'); return; }
-  game.history.push(prev);
-  game.state = r.state;
+  recordMove(game, r.state);
   game.rules = r.rules;
   renderer.sync(game.state, false, prev);
 
@@ -81,8 +76,7 @@ function turn(dir) {
 }
 
 function undo() {
-  if (!game || !game.history.length) return;
-  game.state = game.history.pop();
+  if (!game || !undoMove(game)) return;
   game.rules = parseRules(game.state);
   game.won = false;
   game.lost = false;
@@ -94,8 +88,7 @@ function undo() {
 
 function restart() {
   if (!game) return;
-  if (game.state !== game.initial) game.history.push(game.state);
-  game.state = game.initial;
+  restartAttempt(game);
   game.rules = parseRules(game.state);
   game.won = false;
   game.lost = false;
@@ -165,7 +158,7 @@ function showBanner(kind) {
   if (kind === 'won') {
     b.innerHTML = `
       <h2>Рівень пройдено!</h2>
-      <p>${last ? 'Це був останній рівень. Чудова робота!' : `Ходів: ${game.history.length}`}</p>
+      <p>${last ? 'Це був останній рівень. Чудова робота!' : `Ходів: ${game.moves}`}</p>
       <div class="row">
         <button class="btn primary" data-act="next">${last ? 'До меню' : 'Далі →'}</button>
         <button class="btn" data-act="undo">Скасувати хід</button>

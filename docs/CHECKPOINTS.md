@@ -2,6 +2,14 @@
 
 Newest on top.
 
+## 2026-12-14 · Second review fixes · S1.5
+
+- Two-tab save loss: new `src/progress.js` merges completions with the stored copy on every write; `main.js` listens for `storage` and merges the other tab's wins (and its sound setting). Repro before: win in tab A, toggle sound in tab B → stored `done: []`; after: `done: ["Перші кроки"]`, `muted: true`, and tab B's menu shows the win.
+- Service worker: only `./` and `./index.html` navigations are stored as the start page `./`; others keep their own URL. Repro before: after opening `style.css`, the cached `./` was `text/css` and the offline launch showed CSS; after: `text/html`, offline launch boots the game. `CACHE` `v5` → `v6`; `src/progress.js` and `src/attempt.js` added to `CORE`.
+- Move count: new `src/attempt.js` keeps the attempt's count; restart resets it, undo restores it. Repro before: 1 move, restart, 10-move solution → «Ходів: 12»; after: «Ходів: 10», 9 after one undo.
+- Tests: `tests/progress.test.js` (5), `tests/attempt.test.js` (3), `tests/sw.test.js` +3 fetch cases (the style.css case fails on the old `sw.js`).
+- Check: `npm test` → `ℹ pass 245`, `ℹ fail 0`.
+
 ## 2026-12-13 · v1.0 finish pass · S1.1–S1.4
 
 - `sw.js`: activate deletes only `slovo-zakon-*` caches other than the current one, so Kit the Cat and other games on `ifurs.github.io` keep their offline copies. `CACHE` `slovo-zakon-v4` → `v5` (hand bump; Pages still serves the branch).
