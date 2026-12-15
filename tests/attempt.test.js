@@ -49,3 +49,17 @@ test('restart at the start adds nothing to undo', () => {
   restartAttempt(a);
   assert.equal(a.history.length, 0);
 });
+
+test('undo brings back the outcome too: a restart of a lost board undoes to a lost board', () => {
+  const a = { ...newAttempt(loadLevel(LEVELS[2])), won: false, lost: false };
+  const r = play(a, 'UUU'); // «Стіна не вічна»: ТИ pushed off the rule
+  assert.ok(r.lost);
+  a.lost = r.lost;
+  restartAttempt(a);
+  assert.equal(a.lost, false);
+  assert.ok(undoMove(a));
+  assert.equal(a.lost, true);
+  assert.equal(a.moves, 3);
+  assert.ok(undoMove(a));
+  assert.equal(a.lost, false, 'the board before the losing move was not lost');
+});

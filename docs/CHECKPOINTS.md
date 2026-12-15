@@ -2,6 +2,14 @@
 
 Newest on top.
 
+## 2026-12-15 · Codex round 4 fixes · R4.1–R4.5
+
+- Saves (R4.1, R4.2): `src/progress.js` now writes one key per won level (`slovo-zakon:won:<name>`) and a separate sound key (`slovo-zakon:muted`) that only the sound button writes. No write reads and rewrites a shared record, so two tabs that read before either wrote keep both wins, and a win can't undo another tab's mute. The old `slovo-zakon:v2` and v1 records are still read.
+- Undo (R4.3): undo entries keep the board's outcome; lose on «Стіна не вічна» (↑↑↑), R, Z → the lost banner is back and the board takes no moves.
+- Menu (R4.4): another tab's sound change leaves the menu alone; a win updates the open menu in place (`refreshMenu`), so the focused level stays focused and Enter opens it.
+- Tests (R4.5 and the above): new `tests/browser.test.js` drives the real game in headless Chromium (banner «Ходів: 10» after → R and the solution; the lost restart undo; two tabs with the menu open). Each of its three tests went red on a copy with its fix reverted. `progress.test.js` rewritten for the per-level keys (interleaved reads, stale mute), one new `attempt.test.js` case. `CACHE` `v6` → `v7`.
+- Check: `npm test` → `ℹ pass 250`, `ℹ fail 0`.
+
 ## 2026-12-14 · Second review fixes · S1.5
 
 - Two-tab save loss: new `src/progress.js` merges completions with the stored copy on every write; `main.js` listens for `storage` and merges the other tab's wins (and its sound setting). Repro before: win in tab A, toggle sound in tab B → stored `done: []`; after: `done: ["Перші кроки"]`, `muted: true`, and tab B's menu shows the win.

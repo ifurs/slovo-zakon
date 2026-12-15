@@ -2,7 +2,7 @@ import { loadLevel, step, parseRules, describeRules, WORDS } from './engine.js';
 import { LEVELS, CHAPTERS } from './levels.js';
 import { Renderer, clearCssCache } from './render.js';
 import { sfx, setMuted, isMuted } from './sound.js';
-import { STORE_KEY, readProgress, mergeStored, writeProgress } from './progress.js';
+import { MUTE_KEY, isProgressKey, readProgress, mergeStored, saveWin, saveMuted } from './progress.js';
 import { newAttempt, recordMove, undoMove, restartAttempt } from './attempt.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -17,19 +17,20 @@ const progress = readProgress(storage, FIRST);
 
 let game = null; // { index, initial, state, moves, history, rules, won, lost }
 
-function saveProgress() {
-  progress.muted = isMuted();
-  writeProgress(storage, progress, FIRST);
-}
 setMuted(progress.muted);
 
-// Another tab saved: take its completions (never drop ours) and its sound setting.
+// Another tab saved: take its completions (never drop ours), or its sound choice. A sound change leaves
+// the menu alone; a win updates the open menu in place, so focus and scroll stay where the player left them.
 window.addEventListener('storage', (e) => {
-  if (e.key !== STORE_KEY && e.key !== null) return;
+  if (!isProgressKey(e.key)) return;
+  if (e.key === MUTE_KEY || e.key === null) {
+    const { muted } = readProgress(storage, FIRST);
+    if (muted !== isMuted()) { setMuted(muted); progress.muted = muted; updateMuteButton(); }
+    if (e.key === MUTE_KEY) return;
+  }
+  const before = progress.done.size;
   mergeStored(storage, progress, FIRST);
-  const stored = readProgress(storage, FIRST);
-  if (e.newValue) { setMuted(stored.muted); progress.muted = stored.muted; updateMuteButton(); }
-  if (!$('#menu').hidden) showMenu(true);
+  if (progress.done.size !== before && !$('#menu').hidden) refreshMenu();
 });
 
 // ---------- game flow ----------
@@ -77,11 +78,12 @@ function turn(dir) {
 
 function undo() {
   if (!game || !undoMove(game)) return;
+  // undoMove brings back the board's outcome too: undoing a restart of a lost board is lost again.
   game.rules = parseRules(game.state);
-  game.won = false;
-  game.lost = false;
   renderer.sync(game.state);
-  hideBanner();
+  if (game.won) showBanner('won');
+  else if (game.lost) showBanner('lost');
+  else hideBanner();
   updateRules();
   sfx('undo');
 }
@@ -100,8 +102,7 @@ function restart() {
 
 function win() {
   game.won = true;
-  progress.done.add(LEVELS[game.index].name);
-  saveProgress();
+  saveWin(storage, progress, LEVELS[game.index].name);
   sfx('win');
   renderer.confetti(game.state);
   setTimeout(() => { if (game?.won) showBanner('won'); }, 450);
@@ -199,6 +200,7 @@ function showMenu(open) {
     const title = document.createElement('span');
     title.textContent = `Розділ ${ci + 1}. ${chapter.name}`;
     const count = document.createElement('small');
+    count.dataset.chapter = ci;
     count.textContent = `${doneIn(ci)} / ${chapter.levels.length}`;
     head.append(title, count);
     grid.append(head);
@@ -220,6 +222,7 @@ function showMenu(open) {
       name.className = 't';
       name.textContent = lvl.name;
       b.append(num, name);
+      b.dataset.level = i;
       b.addEventListener('click', () => startLevel(i));
       row.append(b);
     });
@@ -229,6 +232,21 @@ function showMenu(open) {
   const first = grid.querySelector('.current') || grid.querySelector('button:not(:disabled):not(.done)') || grid.querySelector('button');
   first?.focus({ preventScroll: true });
   first?.scrollIntoView({ block: 'center' });
+}
+
+// Another tab's win, while the menu is open: the same marks and locks as showMenu draws, changed in place.
+function refreshMenu() {
+  for (const count of document.querySelectorAll('#level-grid [data-chapter]')) {
+    const ci = +count.dataset.chapter;
+    count.textContent = `${doneIn(ci)} / ${CHAPTERS[ci].levels.length}`;
+  }
+  for (const b of document.querySelectorAll('#level-grid [data-level]')) {
+    const lvl = LEVELS[+b.dataset.level];
+    const locked = !isUnlocked(lvl);
+    b.disabled = locked;
+    b.classList.toggle('done', progress.done.has(lvl.name));
+    b.querySelector('.n').textContent = locked ? '🔒' : lvl.inChapter + 1;
+  }
 }
 
 // ---------- input ----------
@@ -383,7 +401,7 @@ function updateRotateTip() {
 
 function toggleMute() {
   setMuted(!isMuted());
-  saveProgress();
+  saveMuted(storage, progress, isMuted());
   updateMuteButton();
 }
 function updateMuteButton() {
