@@ -115,7 +115,7 @@ export default {
     },
     {
       name: 'Яблуко на мить',
-      hint: 'Яблуко живе лише мить — стій там, де воно зʼявиться.',
+      hint: 'Яблуко живе лише мить — стій там, де воно з’явиться.',
       solution: 'UURRRURRULLLRDDRRRDLLLLDLU',
       map: [
         'wwwwwwwwww',

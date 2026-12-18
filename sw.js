@@ -1,7 +1,7 @@
 // Service worker: the game works offline once it has been opened.
 // Strategy: network first (online you always get the latest version, and the copy is refreshed),
 // the cached copy when offline.
-const CACHE = 'slovo-zakon-v4';
+const CACHE = 'slovo-zakon-v7';
 const CORE = [
   './',
   'index.html',
@@ -16,6 +16,8 @@ const CORE = [
   'fonts/rubik-latin.woff2',
   'fonts/rubik-latin-ext.woff2',
   'src/main.js',
+  'src/attempt.js',
+  'src/progress.js',
   'src/engine.js',
   'src/render.js',
   'src/sound.js',
@@ -31,6 +33,9 @@ const CORE = [
   'src/levels/ch9.js',
 ];
 
+// Path of the game's folder (e.g. "/slovo-zakon/"); sw.js sits at its root.
+const ROOT = new URL('./', self.location).pathname;
+
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
@@ -42,7 +47,8 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // Other games share this origin (ifurs.github.io): delete only our own older caches.
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('slovo-zakon-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -55,9 +61,11 @@ self.addEventListener('fetch', (e) => {
 
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    // Navigations are matched to the cached start page ("./?foo" → "./").
-    const key = req.mode === 'navigate' ? './' : req;
-    const fromCache = () => cache.match(key, { ignoreSearch: req.mode === 'navigate' });
+    // Opening the game ("./", "./?foo", "./index.html") is stored as the start page "./".
+    // Any other navigation (e.g. opening style.css directly) keeps its own URL, so it can't replace it.
+    const start = req.mode === 'navigate' && (url.pathname === ROOT || url.pathname === ROOT + 'index.html');
+    const key = start ? './' : req;
+    const fromCache = () => cache.match(key, { ignoreSearch: start });
     try {
       // 'no-cache' revalidates with the server, so the browser's HTTP cache can't hand us a stale file.
       const res = await fetch(req, { cache: 'no-cache' });
