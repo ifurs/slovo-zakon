@@ -59,13 +59,13 @@ npm start            # python3 -m http.server 8137
 - `src/main.js` — інтерфейс, керування, прогрес (localStorage)
 - `fonts/` — шрифт Rubik (SIL Open Font License, `fonts/OFL.txt`), гра не робить жодних зовнішніх запитів
 - `sw.js`, `manifest.webmanifest`, `icons/` — офлайн-кеш і встановлення як застосунок (`tools/make-icons.py` малює іконки)
-- `tools/solve.mjs` — пошук найкоротшого розвʼязку, `tools/replay.mjs` — програти ходи й намалювати поле
-- `tests/` — тести рушія і перевірка розвʼязку кожного рівня
+- `tools/solve.mjs` — пошук найкоротшого розв’язку, `tools/replay.mjs` — програти ходи й намалювати поле
+- `tests/` — тести рушія і перевірка розв’язку кожного рівня
 
 ```bash
 npm test                                  # усі тести
-node tools/solve.mjs 2 4                  # найкоротший розвʼязок рівня 4 розділу 2
-node tools/replay.mjs 2 4 "UURR..."       # програти ходи (без ходів — збережений розвʼязок)
+node tools/solve.mjs 2 4                  # найкоротший розв’язок рівня 4 розділу 2
+node tools/replay.mjs 2 4 "UURR..."       # програти ходи (без ходів — збережений розв’язок)
 ```
 
 Кожен рівень зберігає свій `solution`; `npm test` перевіряє, що він виграє.

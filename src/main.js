@@ -267,6 +267,9 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (game?.won && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) {
+    // a banner button the player moved focus to (Tab) does its own job: Enter on «Скасувати хід» undoes
+    const f = document.activeElement;
+    if (f?.closest?.('#banner [data-act]') && f.dataset.act !== 'next') return;
     e.preventDefault(); next(); return;
   }
   const dir = KEYMAP[e.code];

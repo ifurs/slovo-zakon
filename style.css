@@ -188,7 +188,14 @@ kbd {
 .level-card.current { border-color: var(--accent); }
 .level-card:disabled { opacity: .45; cursor: not-allowed; }
 
-.menu-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+/* The actions stay at the bottom of the scrolling menu: with every chapter listed, "back to the game"
+   was ~5000 px down on a phone, and tapping the current level instead restarts it. */
+.menu-actions {
+  display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+  position: sticky; bottom: -4px; z-index: 1;
+  padding: 16px 0 8px;
+  background: linear-gradient(to bottom, rgba(10, 12, 17, 0), rgba(10, 12, 17, 0.96) 14px);
+}
 
 .dpad { grid-area: dpad; display: none; }
 .dpad { align-items: center; justify-content: center; gap: 22px; }

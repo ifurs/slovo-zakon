@@ -99,3 +99,38 @@ test('another tab\'s sound toggle and win leave the menu\'s focused level where 
   assert.equal(await a.evaluate(() => window.__game().index), 2, 'Enter opens the level the player had chosen');
   await ctx.close();
 });
+
+test('on a phone the level menu keeps «Повернутися до гри» on screen, and a tap on it resumes the same attempt', { skip }, async () => {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+  const page = await open(ctx);
+  await page.evaluate(() => window.__level(0));
+  await keys(page, 'ArrowRight', 'ArrowRight');
+  await page.evaluate(() => document.querySelector('header [data-act=menu]').click());
+  const box = await page.evaluate(() => {
+    const r = document.querySelector('#menu-close').getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, vh: innerHeight, list: document.querySelector('.menu-inner').scrollHeight };
+  });
+  assert.ok(box.list > box.vh, 'the level list is longer than the screen (otherwise this proves nothing)');
+  assert.ok(box.top >= 0 && box.bottom <= box.vh, `the button is on screen (top ${box.top}, bottom ${box.bottom}, screen ${box.vh})`);
+  await page.touchscreen.tap((await page.locator('#menu-close').boundingBox()).x + 20, box.top + (box.bottom - box.top) / 2);
+  assert.equal(await page.evaluate(() => document.querySelector('#menu').hidden), true, 'the tap closes the menu');
+  assert.equal(await page.evaluate(() => window.__game().moves), 2, 'the attempt goes on where it was');
+  await ctx.close();
+});
+
+test('on the win banner, Enter on a focused «Скасувати хід» undoes instead of going to the next level', { skip }, async () => {
+  const ctx = await browser.newContext();
+  const page = await open(ctx);
+  await page.evaluate(() => window.__level(0));
+  await keys(page, ...Array(10).fill('ArrowRight'));
+  await page.waitForFunction(() => !document.querySelector('#banner').hidden);
+  await page.evaluate(() => document.querySelector('#banner [data-act=undo]').focus());
+  await keys(page, 'Enter');
+  const s = await page.evaluate(() => ({ index: window.__game().index, won: window.__game().won, moves: window.__game().moves }));
+  assert.deepEqual(s, { index: 0, won: false, moves: 9 }, 'still level 1, one move back');
+  await keys(page, ...Array(1).fill('ArrowRight'));
+  await page.waitForFunction(() => !document.querySelector('#banner').hidden);
+  await keys(page, 'Enter');
+  assert.equal(await page.evaluate(() => window.__game().index), 1, 'Enter with the default focus still goes on');
+  await ctx.close();
+});
