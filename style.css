@@ -162,12 +162,26 @@ kbd {
 .menu h2 { font-size: 38px; margin: 0 0 6px; font-weight: 800; }
 .lead { color: #c9cbd2; margin: 0 0 22px; }
 .level-grid { margin-bottom: 18px; text-align: left; }
-.chapter-head {
-  display: flex; justify-content: space-between; align-items: baseline;
-  margin: 22px 2px 10px; font-size: 18px; font-weight: 700;
-}
+.chapter-head { margin: 22px 0 10px; font-size: 18px; font-weight: 700; }
 .chapter-head:first-child { margin-top: 0; }
-.chapter-head small { color: var(--muted); font-weight: 500; font-size: 14px; }
+.chapter-toggle {
+  font: inherit; color: inherit; background: none; border: 0; cursor: pointer;
+  width: 100%; min-height: 44px; padding: 4px 2px; text-align: left;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+}
+.chapter-toggle::before { content: '▾'; color: var(--muted); width: 1em; flex: none; }
+.chapter-toggle[aria-expanded="false"]::before { content: '▸'; }
+.chapter-toggle span { flex: 1; }
+.chapter-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.chapter-head small { color: var(--muted); font-weight: 500; font-size: 14px; white-space: nowrap; }
+.level-row[hidden] { display: none; }
+/* Folded chapters on a phone: one line each, close together. */
+@media (max-width: 700px), (max-height: 500px) {
+  .chapter-head { margin: 4px 0; }
+  .chapter-toggle { padding: 8px 2px; }
+  .chapter-toggle[aria-expanded="true"] { margin-bottom: 6px; }
+  .level-row:not([hidden]) { margin-bottom: 12px; }
+}
 .level-row {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -189,7 +203,7 @@ kbd {
 .level-card:disabled { opacity: .45; cursor: not-allowed; }
 
 /* The actions stay at the bottom of the scrolling menu: with every chapter listed, "back to the game"
-   was ~5000 px down on a phone, and tapping the current level instead restarts it. */
+   was ~5000 px down on a phone (the chapters now fold there too). */
 .menu-actions {
   display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
   position: sticky; bottom: -4px; z-index: 1;

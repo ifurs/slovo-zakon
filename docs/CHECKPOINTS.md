@@ -2,6 +2,13 @@
 
 Newest on top.
 
+## 2026-12-21 · Evening pass (branch `claude/evening-1221`)
+
+- Phone menu folded by chapter (IDEAS): on a narrow (≤ 700 px) or short (≤ 500 px) screen only the chapter of the level in play (or of the next level to solve) is open; the other eight are one-line headers (`button[aria-expanded]`, ▸/▾) that open and close with a tap. Wide screens keep every chapter open. At 375×812 the menu is ~1500 px tall instead of ~5500; at 844×390 ~980 px.
+- The current level's card goes back to the attempt instead of restarting it (IDEAS); restart stays on «⟲ Почати рівень заново». The menu's default focus now looks only at level cards, not the new chapter headers.
+- Tests: three new cases in `tests/browser.test.js` (folded at 375×812 with the chapter in play open and headers toggling; all nine open at 1280×800; tapping the current card keeps the 3 moves) and the sticky «Повернутися до гри» case now opens three chapters first so the list is still longer than the screen. On the old `main.js`/`style.css` the fold and card cases fail. `CACHE` `v8` → `v9`.
+- Check: `npm test` → `ℹ pass 256`, `ℹ fail 0`. Screenshots of the menu at 375×812 and 844×390 look right. Not checked: a real phone.
+
 ## 2026-12-15 · Codex round 4 fixes · R4.1–R4.5
 
 - Saves (R4.1, R4.2): `src/progress.js` now writes one key per won level (`slovo-zakon:won:<name>`) and a separate sound key (`slovo-zakon:muted`) that only the sound button writes. No write reads and rewrites a shared record, so two tabs that read before either wrote keep both wins, and a win can't undo another tab's mute. The old `slovo-zakon:v2` and v1 records are still read.

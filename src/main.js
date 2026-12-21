@@ -188,24 +188,47 @@ function isUnlocked(level) {
   return level.inChapter < doneIn(c) + 3;
 }
 
+// On a phone (narrow, or a short landscape screen) the nine chapters are folded: only the chapter of the
+// level in play (or of the next level to solve) is open, the others are one-line headers to tap.
+const FOLD_MENU = '(max-width: 700px), (max-height: 500px)';
+
 function showMenu(open) {
   const menu = $('#menu');
   menu.hidden = !open;
   if (!open) return;
   const grid = $('#level-grid');
   grid.replaceChildren();
+  const fold = matchMedia(FOLD_MENU).matches;
+  const next = LEVELS.find((l) => isUnlocked(l) && !progress.done.has(l.name));
+  const openChapter = game ? LEVELS[game.index].chapter : (next ? next.chapter : 0);
   CHAPTERS.forEach((chapter, ci) => {
     const head = document.createElement('h3');
     head.className = 'chapter-head';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'chapter-toggle';
+    toggle.dataset.toggle = ci;
     const title = document.createElement('span');
     title.textContent = `Розділ ${ci + 1}. ${chapter.name}`;
     const count = document.createElement('small');
     count.dataset.chapter = ci;
     count.textContent = `${doneIn(ci)} / ${chapter.levels.length}`;
-    head.append(title, count);
+    toggle.append(title, count);
+    head.append(toggle);
     grid.append(head);
     const row = document.createElement('div');
     row.className = 'level-row';
+    row.id = `chapter-${ci}`;
+    toggle.setAttribute('aria-controls', row.id);
+    const expanded = !fold || ci === openChapter;
+    toggle.setAttribute('aria-expanded', String(expanded));
+    row.hidden = !expanded;
+    toggle.addEventListener('click', () => {
+      const show = row.hidden;
+      row.hidden = !show;
+      toggle.setAttribute('aria-expanded', String(show));
+      if (show) head.scrollIntoView({ block: 'nearest' });
+    });
     grid.append(row);
     LEVELS.forEach((lvl, i) => {
       if (lvl.chapter !== ci) return;
@@ -223,13 +246,16 @@ function showMenu(open) {
       name.textContent = lvl.name;
       b.append(num, name);
       b.dataset.level = i;
-      b.addEventListener('click', () => startLevel(i));
+      // The level in play: its card goes back to the attempt (restart is «Почати рівень заново»).
+      const inPlay = game && game.index === i;
+      if (inPlay) b.title = 'Повернутися до цього рівня';
+      b.addEventListener('click', () => (game && game.index === i ? showMenu(false) : startLevel(i)));
       row.append(b);
     });
   });
   $('#menu-close').hidden = !game;
   $('#menu-restart').hidden = !game;
-  const first = grid.querySelector('.current') || grid.querySelector('button:not(:disabled):not(.done)') || grid.querySelector('button');
+  const first = grid.querySelector('.level-card.current') || grid.querySelector('.level-card:not(:disabled):not(.done)') || grid.querySelector('.level-card');
   first?.focus({ preventScroll: true });
   first?.scrollIntoView({ block: 'center' });
 }

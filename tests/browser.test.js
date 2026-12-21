@@ -1,5 +1,6 @@
 // The game itself in headless Chromium, driven by the keys a player presses: the victory banner's move
-// count after a restart, undoing a restart of a lost board, and another tab's save while the menu is open.
+// count after a restart, undoing a restart of a lost board, another tab's save while the menu is open, the phone
+// menu folded by chapter, and the current level's card going back to the attempt.
 // Needs playwright-core and a cached Chromium (here, or in ~/claude/arcade); skipped when they're missing (CI).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -106,6 +107,8 @@ test('on a phone the level menu keeps «Повернутися до гри» on 
   await page.evaluate(() => window.__level(0));
   await keys(page, 'ArrowRight', 'ArrowRight');
   await page.evaluate(() => document.querySelector('header [data-act=menu]').click());
+  // Chapters fold on a phone: open three more, so the list is longer than the screen again.
+  for (const ci of [1, 2, 3]) await page.locator(`[data-toggle="${ci}"]`).tap();
   const box = await page.evaluate(() => {
     const r = document.querySelector('#menu-close').getBoundingClientRect();
     return { top: r.top, bottom: r.bottom, vh: innerHeight, list: document.querySelector('.menu-inner').scrollHeight };
@@ -132,5 +135,65 @@ test('on the win banner, Enter on a focused «Скасувати хід» undoes
   await page.waitForFunction(() => !document.querySelector('#banner').hidden);
   await keys(page, 'Enter');
   assert.equal(await page.evaluate(() => window.__game().index), 1, 'Enter with the default focus still goes on');
+  await ctx.close();
+});
+
+const menuState = (page) => page.evaluate(() => ({
+  open: [...document.querySelectorAll('#level-grid .level-row')].filter((r) => !r.hidden).map((r) => r.id),
+  expanded: [...document.querySelectorAll('[data-toggle]')].filter((t) => t.getAttribute('aria-expanded') === 'true').map((t) => +t.dataset.toggle),
+  height: document.querySelector('.menu-inner').scrollHeight,
+  vh: innerHeight,
+  focused: document.activeElement?.dataset.level ?? null,
+}));
+
+test('on a phone the level menu is folded by chapter, with the chapter in play open', { skip }, async () => {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+  const page = await open(ctx);
+  await page.evaluate(() => window.__level(0));
+  await keys(page, 'Escape');
+  let m = await menuState(page);
+  assert.deepEqual(m.open, ['chapter-0'], 'only chapter 1 is open');
+  assert.deepEqual(m.expanded, [0]);
+  assert.equal(m.focused, '0', 'the level in play has the focus');
+  assert.ok(m.height < 2 * m.vh, `the folded menu is short (${m.height} px on a ${m.vh} px screen; unfolded it was ~5500)`);
+  // The game is in chapter 3 (still locked here, so its card can't take the focus): chapter 3 is the open one.
+  const ch3 = await page.evaluate(() => +document.querySelector('#chapter-2 [data-level]').dataset.level);
+  await keys(page, 'Escape');
+  await page.evaluate((i) => window.__level(i), ch3);
+  await keys(page, 'Escape');
+  m = await menuState(page);
+  assert.deepEqual(m.open, ['chapter-2'], 'the chapter of the level in play is open');
+  // A tap on another chapter's header opens it, a second tap folds it again.
+  await page.locator('[data-toggle="5"]').tap();
+  m = await menuState(page);
+  assert.deepEqual(m.open, ['chapter-2', 'chapter-5']);
+  assert.ok(await page.locator('#chapter-5 .level-card').first().isVisible(), 'its cards are shown');
+  await page.locator('[data-toggle="5"]').tap();
+  assert.deepEqual((await menuState(page)).open, ['chapter-2']);
+  await ctx.close();
+});
+
+test('on a wide screen every chapter stays open', { skip }, async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await open(ctx);
+  await keys(page, 'Escape');
+  const m = await menuState(page);
+  assert.equal(m.open.length, 9, `all nine chapters are open (${m.open.join(', ')})`);
+  await ctx.close();
+});
+
+test('tapping the level in play in the menu goes back to it instead of restarting it', { skip }, async () => {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+  const page = await open(ctx);
+  await page.evaluate(() => window.__level(0));
+  await keys(page, 'ArrowRight', 'ArrowRight', 'ArrowRight');
+  await page.evaluate(() => document.querySelector('header [data-act=menu]').click());
+  await page.locator('#level-grid .level-card.current').tap();
+  const g = await page.evaluate(() => ({ menu: document.querySelector('#menu').hidden, index: window.__game().index, moves: window.__game().moves }));
+  assert.deepEqual(g, { menu: true, index: 0, moves: 3 }, 'the menu closes and the attempt keeps its 3 moves');
+  // Another level's card still starts that level, and «Почати рівень заново» still restarts.
+  await keys(page, 'Escape');
+  await page.locator('#menu-restart').tap();
+  assert.equal(await page.evaluate(() => window.__game().moves), 0, '«Почати рівень заново» restarts');
   await ctx.close();
 });

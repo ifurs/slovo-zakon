@@ -6,7 +6,7 @@ Browser puzzle (Baba Is You-like, Ukrainian words). Plain ES modules, no build s
 - `index.html`, `style.css`, `manifest.webmanifest`, `sw.js`, `icons/`, `fonts/`.
 - `src/engine.js` (rules + moves), `src/render.js`, `src/sound.js`, `src/main.js`, `src/progress.js` (saved progress: one key per won level plus a sound key, so two tabs can't erase each other's wins or mute), `src/attempt.js` (move count + undo history of one attempt), `src/levels.js` + `src/levels/chN.js` (each level stores its `solution`).
 - `tools/solve.mjs` (shortest-solution search), `tools/replay.mjs` (play moves, draw the board), `tools/lib.mjs`.
-- `tests/`: engine tests, PWA checks, the service worker's cache cleanup and start-page keying (`sw.test.js`), two-tab saves (`progress.test.js`), move count and outcome across restart/undo (`attempt.test.js`), the real game in headless Chromium (`browser.test.js`: banner move count, undoing a lost restart, another tab's save while the menu is open; skipped without `playwright-core`, found here or in `~/claude/arcade`), every level's stored solution must win.
+- `tests/`: engine tests, PWA checks, the service worker's cache cleanup and start-page keying (`sw.test.js`), two-tab saves (`progress.test.js`), move count and outcome across restart/undo (`attempt.test.js`), the real game in headless Chromium (`browser.test.js`: banner move count, undoing a lost restart, another tab's save while the menu is open, the phone menu folded by chapter, the current level's card resuming the attempt; skipped without `playwright-core`, found here or in `~/claude/arcade`), every level's stored solution must win.
 - `docs/ROADMAP.md` (rows, v1.0 milestone, decisions) and `docs/CHECKPOINTS.md` (newest on top).
 
 ## Commands
