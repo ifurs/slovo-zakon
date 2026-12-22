@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { skip, startGame, stopGame, load } from './browser-env.js';
 import { TILES, encodeLevel, decodeLevel, codeFromHash, linkFor } from '../src/share.js';
 import { MAX_OWN, OWN_PREFIX } from '../src/own.js';
+import { WORDS } from '../src/engine.js';
+import { PROP_HELP } from '../src/workshop.js';
 
 let browser, url, folderUrl;
 before(async () => { ({ browser, url, folderUrl } = await startGame()); });
@@ -282,14 +284,64 @@ test('the editor fits a phone: nothing off screen, controls big enough, the larg
     const m = await page.evaluate(() => {
       const boxes = ['objects', 'nouns', 'props'].flatMap((tab) => {
         document.querySelector(`[data-tab=${tab}]`).click();
-        return [...document.querySelectorAll('#editor button, #editor input')].map((b) => { const r = b.getBoundingClientRect(); return { name: b.textContent || b.ariaLabel, l: r.left, r: r.right, w: r.width, h: r.height }; });
+        return [...document.querySelectorAll('#editor button, #editor input')].map((b) => { const r = b.getBoundingClientRect(); return { name: b.textContent || b.ariaLabel, tile: b.matches('.ed-tile'), l: r.left, r: r.right, w: r.width, h: r.height }; });
       });
       return { boxes, sw: document.querySelector('#editor').scrollWidth, sh: document.querySelector('#editor').scrollHeight };
     });
     assert.ok(m.sw <= width && m.sh <= height, `${width}×${height}: the editor is ${m.sw}×${m.sh}`);
-    for (const b of m.boxes) assert.ok(b.l >= 0 && b.r <= width && b.w >= 36 && b.h >= 40, `${width}×${height}: ${JSON.stringify(b)}`);
+    for (const b of m.boxes) assert.ok(b.l >= 0 && b.r <= width && b.w >= (b.tile ? 36 : 40) && b.h >= 40, `${width}×${height}: ${JSON.stringify(b)}`);
     const { t } = await cell(page, 0, 0);
     assert.ok(t >= { 812: 24, 640: 20, 375: 16 }[height], `${width}×${height}: a cell is ${t} px`);
+    await ctx.close();
+  }
+});
+
+test('the editor says in one line what each property does, and the line never moves the board', { skip }, async () => {
+  const props = Object.entries(WORDS).filter(([, w]) => w.kind === 'prop');
+  assert.deepEqual(props.map(([k]) => k).sort(), Object.keys(PROP_HELP).sort(), 'a line for every property, none for a word that is gone');
+  for (const [width, height] of [[375, 812], [360, 640], [812, 375]]) {
+    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const page = await open(ctx, url);
+    await toList(page);
+    await page.locator('[data-own=new]').tap();
+    const status = page.locator('#ed-status');
+    const stage = () => page.evaluate(() => { const r = document.querySelector('.ed-stage').getBoundingClientRect(); return [r.width, r.height]; });
+    const before = await stage();
+    await page.locator('[data-tab=props]').tap();
+    assert.match(await status.textContent(), /Обери слово/);
+    for (const [key, w] of props) {
+      await page.locator(`#ed-palette [aria-label="слово ${w.label}"]`).tap();
+      assert.equal(await status.textContent(), `${w.label}: ${PROP_HELP[key]}`);
+      const m = await page.evaluate(() => { const e = document.querySelector('#ed-status'), r = e.getBoundingClientRect(); return { bottom: r.bottom, cut: e.scrollWidth > e.clientWidth + 1, over: document.querySelector('#editor').scrollHeight }; });
+      assert.ok(m.bottom <= height && !m.cut && m.over <= height, `${width}×${height} ${w.label}: ${JSON.stringify(m)}`);
+      assert.deepEqual(await stage(), before, `${width}×${height}: ${w.label} moved the board`);
+    }
+    await tapCell(page, 4, 4); // still there while the word is being placed
+    assert.match(await status.textContent(), new RegExp(`^${props.at(-1)[1].label}: `));
+    await page.locator('[data-tab=objects]').tap();
+    assert.match(await status.textContent(), /спершу пройди рівень/);
+    assert.deepEqual(page.problems, []);
+    await ctx.close();
+  }
+});
+
+test('every button is at least 40 px high on a touch screen', { skip }, async () => {
+  const record = JSON.stringify({ v: 1, code: encodeLevel(SMALL), proof: { board: encodeLevel({ ...SMALL, title: '' }), moves: 'RRRR' } });
+  for (const [width, height] of [[375, 812], [360, 640], [812, 375]]) {
+    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    await seed(ctx, { [`${OWN_PREFIX}aaaaaa1`]: record });
+    const page = await open(ctx, url);
+    const small = (where) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} button`)].filter((b) => b.getClientRects().length)
+      .map((b) => ({ name: b.textContent.trim() || b.ariaLabel, h: b.getBoundingClientRect().height })).filter((b) => b.h < 40), where);
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    assert.deepEqual(await small('header'), [], `${width}×${height}: the header`);
+    await page.evaluate(() => { if (document.querySelector('#menu').hidden) document.querySelector('header [data-act=menu]').click(); });
+    assert.deepEqual(await small('#menu .menu-actions'), [], `${width}×${height}: the menu`);
+    await toList(page);
+    assert.deepEqual(await small('#own'), [], `${width}×${height}: the list of levels`);
+    await page.locator('#own-list [data-own=share]').tap();
+    assert.deepEqual(await small('#share'), [], `${width}×${height}: the share window`);
+    assert.equal(await sideways(), false);
     await ctx.close();
   }
 });

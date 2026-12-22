@@ -337,6 +337,11 @@ kbd {
   .banner small { display: none; }
 }
 
+/* A finger needs a bigger button than a mouse. */
+@media (pointer: coarse) {
+  .btn { min-height: 40px; }
+}
+
 /* ---------- own levels, the editor, the share window ---------- */
 
 dialog { color: var(--text); border: 0; padding: 0; }
@@ -383,10 +388,10 @@ dialog::backdrop { background: rgba(5, 7, 10, .6); }
 .ed-stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 #ed-board { position: absolute; inset: 0; display: block; touch-action: none; cursor: crosshair; outline: none; }
 .ed-panel { grid-area: panel; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
-.ed-tools { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ed-tools { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .ed-tools .btn { min-height: 44px; padding: 8px 10px; }
-.ed-size { display: flex; align-items: center; gap: 3px; color: var(--muted); }
-.ed-size .btn { min-width: 36px; padding: 8px 0; font-size: 18px; }
+.ed-size { display: flex; align-items: center; gap: 1px; color: var(--muted); }
+.ed-size .btn, .ed-tools [data-ed=undo] { min-width: 40px; padding: 8px 0; font-size: 18px; }
 .ed-size b { min-width: 20px; text-align: center; color: var(--text); }
 .ed-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .ed-tabs button {

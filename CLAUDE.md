@@ -25,5 +25,6 @@ Browser puzzle (Baba Is You-like, Ukrainian words). Plain ES modules, no build s
 - Cache name: `.github/workflows/pages.yml` builds `_site/` with `node tools/build-site.mjs`, which ships only the game files (`SHIP` list) and sets `CACHE` in the built `sw.js` to `slovo-zakon-<first 12 chars of the commit SHA>`, then deploys with `actions/deploy-pages`. The deploy runs only once Settings → Pages → Source is "GitHub Actions"; until then Pages serves the branch and the hand-set `CACHE` in the source `sw.js` is what players get, so keep bumping it by hand (`v4` → `v5`) until the switch. After the switch the source value no longer matters. Every cache name must start with `slovo-zakon-`: activation deletes only older caches with that prefix, because `ifurs.github.io` also hosts other games (`tests/sw.test.js`).
 - A new top-level shipped file or folder must be added to `SHIP` in `tools/build-site.mjs`; `tests/build.test.js` checks the build.
 - Public repo on GitHub Pages: never add secrets, tokens, personal data or private notes to any file.
+- A new property word needs its line in `PROP_HELP` (`src/workshop.js`): the editor shows it when the word is picked (`tests/workshop.test.js`).
 - User-facing text is Ukrainian first. Phone-first layout (also works on desktop).
 - Pin GitHub Actions by full commit SHA with a version comment.

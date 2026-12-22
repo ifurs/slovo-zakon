@@ -2,6 +2,13 @@
 
 Newest on top.
 
+## 2026-12-22 · The editor explains its words, bigger buttons · B18 (branch `claude/week-b18`)
+
+- On «Властивості» the line under the palette says what the chosen word does («ВИР: зникає разом з усім, що на нього потрапить.»); before a choice it says to pick one. A new player can open the editor before the campaign has taught the words. The texts are `PROP_HELP` in `src/workshop.js`, checked against the engine's rules.
+- On a touch screen every button is at least 40 px high (it was 33 px on «+ Новий рівень» and «Закрити», 37 px on «Мої рівні»); ↶, − and + are 40 px wide.
+- Two new tests in `tests/workshop.test.js`: a line for every property, seen by touch at 375×812, 360×640 and 812×375 without moving the board; button heights in the header, the menu, the list and the share window. `CACHE` `v10` → `v11`.
+- Check: `npm test` → `ℹ pass 292`, `ℹ fail 0`. On the old `style.css` two tests fail, without the word line one. Not checked: a real phone.
+
 ## 2026-12-22 · Level editor and shared links · E1, E2 (branch `claude/week-1222`)
 
 - «Мої рівні» in the level menu: list (play, change, share, delete), editor (tiles by tap or drag, a word follows the finger, eraser, undo, 5×5 to 15×14), share window. New modules `src/share.js` (level ↔ link), `src/own.js` (storage), `src/workshop.js` (windows).

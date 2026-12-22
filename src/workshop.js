@@ -19,6 +19,25 @@ const TABS = {
   nouns: '=&HWCAVFKDTRXGISL',
   props: '=&123456789ZMBNEP',
 };
+// What a property does to the object that has it: one line under the palette, so that the editor can be used before
+// the campaign has taught the word. tests/workshop.test.js wants a line for every property.
+export const PROP_HELP = {
+  YOU: 'цим керуєш ти.',
+  WIN: 'стань на це, і рівень пройдено.',
+  STOP: 'крізь це не пройти.',
+  PUSH: 'це можна штовхати.',
+  HURT: 'станеш на це — зникнеш.',
+  SINK: 'зникає разом з усім, що на нього потрапить.',
+  OPEN: 'відчиняє ЗАМОК, і зникають обоє.',
+  SHUT: 'його відчиняє ВІДМИЧКА, і зникають обоє.',
+  MOVE: 'щоходу йде сам, а перед перешкодою розвертається.',
+  HOT: 'розтоплює все, що ТАНЕ.',
+  MELT: 'зникає там, де ЖАР.',
+  EXPLODE: 'щось стане на нього — і зникне все довкола.',
+  FLOCK: 'рушить один — за ним усі такі самі.',
+  ECHO: 'повторює твій попередній хід.',
+  TRAIL: 'лишає листок на кожній клітинці, з якої йде.',
+};
 const FOX_TURN = { x: 'v', v: 'y', y: '^', '^': 'x' };
 const ERASER = '.';
 const UNDO_LIMIT = 200;
@@ -234,6 +253,13 @@ export function createWorkshop({ storage, onPlay }) {
     commit({ ...draft.level, w: nw, h: nh, cells: out });
   }
 
+  /** On the properties tab: what the chosen word does. */
+  function wordHelp() {
+    if (tab !== 'props') return '';
+    const { name } = tileOf(brush) || {};
+    return PROP_HELP[name] ? `${WORDS[name].label}: ${PROP_HELP[name]}` : 'Обери слово, і тут буде сказано, що воно робить.';
+  }
+
   function update(message = '') {
     const { w, h } = draft.level;
     const solved = isSolved(draft);
@@ -244,7 +270,7 @@ export function createWorkshop({ storage, onPlay }) {
     size('h', '-', h <= MIN_SIDE); size('h', '+', h >= MAX_H);
     editor.querySelector('[data-ed=undo]').disabled = !undoStack.length;
     editor.querySelector('[data-ed=share]').disabled = !solved;
-    $('#ed-status').textContent = message || NOTES[unsaved.get(draft.id)?.why]
+    $('#ed-status').textContent = message || NOTES[unsaved.get(draft.id)?.why] || wordHelp()
       || (solved ? 'Рівень пройдено, можна ділитися.' : 'Щоб поділитися, спершу пройди рівень.');
   }
 
@@ -258,7 +284,7 @@ export function createWorkshop({ storage, onPlay }) {
       b.className = 'ed-tile';
       b.dataset.tile = ch;
       const label = t.kind === 'text' ? `слово ${WORDS[t.name].label}` : WORDS[NOUN_BY_OBJ[t.name]].label.toLowerCase();
-      b.title = label;
+      b.title = PROP_HELP[t.name] ? `${label}: ${PROP_HELP[t.name]}` : label;
       b.setAttribute('aria-label', label);
       const c = document.createElement('canvas');
       c.width = c.height = Math.round(size * dpr);
@@ -351,8 +377,8 @@ export function createWorkshop({ storage, onPlay }) {
   editor.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.tile) { brush = b.dataset.tile; markBrush(); return; }
-    if (b.dataset.tab) { tab = b.dataset.tab; drawPalette(); return; }
+    if (b.dataset.tile) { brush = b.dataset.tile; markBrush(); update(); return; }
+    if (b.dataset.tab) { tab = b.dataset.tab; drawPalette(); update(); return; }
     if (b.dataset.size) { resizeBoard(b.dataset.size[0], b.dataset.size[1] === '+' ? 1 : -1); return; }
     const act = b.dataset.ed;
     if (act === 'close') editor.close();
