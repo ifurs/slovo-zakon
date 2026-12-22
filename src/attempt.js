@@ -9,8 +9,8 @@ export function newAttempt(initial) {
 }
 
 /** A move that changed the board. */
-export function recordMove(a, next) {
-  a.history.push({ state: a.state, moves: a.moves, won: !!a.won, lost: !!a.lost });
+export function recordMove(a, next, dir) {
+  a.history.push({ state: a.state, moves: a.moves, won: !!a.won, lost: !!a.lost, dir });
   a.state = next;
   a.moves += 1;
 }
@@ -33,4 +33,10 @@ export function restartAttempt(a) {
   a.moves = 0;
   a.won = false;
   a.lost = false;
+}
+
+/** The directions of the current attempt, from the level's start to now. */
+export function attemptDirs(a) {
+  // The entry before these, if any, is a restart or belongs to an earlier attempt.
+  return a.history.slice(a.history.length - a.moves).map((h) => h.dir);
 }

@@ -250,6 +250,12 @@ function drawText(ctx, word, x, y, t, alpha) {
   ctx.restore();
 }
 
+/** One tile on its own (the editor's palette). `o` is { kind, name }. */
+export function drawTile(ctx, o, x, y, t) {
+  if (o.kind === 'text') drawText(ctx, WORDS[o.name], x, y, t, 1);
+  else SPRITES[o.name]?.(ctx, x, y, t, 0, 1, o);
+}
+
 // ---------- sprites ----------
 // Each sprite draws inside the tile (x, y, t). `face` is 1 (right) or -1 (left).
 

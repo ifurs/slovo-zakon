@@ -10,6 +10,10 @@ export const DIRS = {
 // Pseudo object type used by the noun СЛОВО (all text tiles).
 export const TEXT_OBJ = '__text';
 
+// A board never grows past this many objects. The campaign stays far below it; in a player's own level
+// kinds that keep turning into several others would otherwise double every turn and freeze the page.
+export const MAX_OBJS = 1000;
+
 // Every word that can appear on a text tile.
 // kind: noun (refers to an object type), op (ЦЕ), and (І), prop (property).
 export const WORDS = {
@@ -183,7 +187,9 @@ function applyTransforms(state, rs) {
     const targets = byObj[o.name];
     if (!targets || targets.includes(o.name)) continue; // "X ЦЕ X" protects X
     const [first, ...rest] = targets;
-    for (const t of rest) added.push({ ...o, id: state.nextId++, name: t });
+    for (const t of rest) {
+      if (state.objs.length + added.length < MAX_OBJS) added.push({ ...o, id: state.nextId++, name: t });
+    }
     o.name = first;
     changed = true;
   }
@@ -220,27 +226,29 @@ function relocate(state, o, nx, ny) {
   a.push(o);
 }
 
-function canMove(state, rs, o, dx, dy, depth = 0) {
+// `seen` remembers the answer per cell and lock role within one push: objects stacked on a cell share it,
+// and without it a row of stacks would be searched once per combination.
+function canMove(state, rs, o, dx, dy, seen = new Map()) {
   const nx = o.x + dx, ny = o.y + dy;
   if (nx < 0 || ny < 0 || nx >= state.w || ny >= state.h) return false;
-  if (depth > state.w + state.h) return false;
-  for (const p of objsAt(state, nx, ny)) {
-    if (p === o) continue;
-    if (has(rs, p, 'PUSH')) {
-      if (!canMove(state, rs, p, dx, dy, depth + 1)) return false;
-    } else if (has(rs, p, 'STOP')) {
-      // A ВІДМИЧКА may enter a ЗАМОК (and vice versa) — they will destroy each other.
-      if ((has(rs, o, 'OPEN') && has(rs, p, 'SHUT')) || (has(rs, o, 'SHUT') && has(rs, p, 'OPEN'))) continue;
-      return false;
-    }
-  }
-  return true;
+  const opens = has(rs, o, 'OPEN'), shuts = has(rs, o, 'SHUT');
+  const key = (o.y * state.w + o.x) * 4 + (opens ? 2 : 0) + (shuts ? 1 : 0);
+  if (seen.has(key)) return seen.get(key);
+  const free = objsAt(state, nx, ny).every((p) => {
+    if (has(rs, p, 'PUSH')) return canMove(state, rs, p, dx, dy, seen);
+    // A ВІДМИЧКА may enter a ЗАМОК (and vice versa) — they will destroy each other.
+    if (has(rs, p, 'STOP')) return (opens && has(rs, p, 'SHUT')) || (shuts && has(rs, p, 'OPEN'));
+    return true;
+  });
+  seen.set(key, free);
+  return free;
 }
 
 function doMove(state, rs, o, dx, dy, dir, moved) {
   const nx = o.x + dx, ny = o.y + dy;
   for (const p of [...objsAt(state, nx, ny)]) {
-    if (p !== o && has(rs, p, 'PUSH')) doMove(state, rs, p, dx, dy, dir, moved);
+    // Not one that has just moved here: pushing a stack, its first object is already in the next cell.
+    if (p !== o && !moved.has(p.id) && has(rs, p, 'PUSH')) doMove(state, rs, p, dx, dy, dir, moved);
   }
   const ox = o.x, oy = o.y;
   relocate(state, o, nx, ny);
@@ -248,7 +256,7 @@ function doMove(state, rs, o, dx, dy, dir, moved) {
   moved.add(o.id);
   state.moveLog.push({ o, dir });
   // СЛІД: leave a ЛИСТ on the cell we just left (one per cell).
-  if (has(rs, o, 'TRAIL') && !objsAt(state, ox, oy).some((q) => q.name === 'leaf')) {
+  if (has(rs, o, 'TRAIL') && state.objs.length < MAX_OBJS && !objsAt(state, ox, oy).some((q) => q.name === 'leaf')) {
     const leaf = { id: state.nextId++, kind: 'obj', name: 'leaf', x: ox, y: oy, dir: 'right' };
     state.objs.push(leaf);
     state.grid.get(oy * state.w + ox)?.push(leaf) ?? state.grid.set(oy * state.w + ox, [leaf]);

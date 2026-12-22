@@ -3,7 +3,10 @@ import { LEVELS, CHAPTERS } from './levels.js';
 import { Renderer, clearCssCache } from './render.js';
 import { sfx, setMuted, isMuted } from './sound.js';
 import { MUTE_KEY, isProgressKey, readProgress, mergeStored, saveWin, saveMuted } from './progress.js';
-import { newAttempt, recordMove, undoMove, restartAttempt } from './attempt.js';
+import { newAttempt, recordMove, undoMove, restartAttempt, attemptDirs } from './attempt.js';
+import { codeFromHash, decodeLevel, toMap } from './share.js';
+import { boardOf } from './own.js';
+import { createWorkshop, untitled } from './workshop.js';
 
 const $ = (sel) => document.querySelector(sel);
 const canvas = $('#board');
@@ -15,7 +18,9 @@ const storage = (() => { try { return window.localStorage; } catch { return null
 const FIRST = CHAPTERS[0].levels;
 const progress = readProgress(storage, FIRST);
 
-let game = null; // { index, initial, state, moves, history, rules, won, lost }
+// index: a campaign level, or null for a player's own level; then `custom` is
+// { level, id, board } (made here) or { level } (opened from someone's link).
+let game = null; // { index, custom, initial, state, moves, history, rules, won, lost }
 
 setMuted(progress.muted);
 
@@ -37,14 +42,67 @@ window.addEventListener('storage', (e) => {
 
 function startLevel(index) {
   const level = LEVELS[index];
-  const initial = loadLevel(level);
-  game = { index, ...newAttempt(initial), rules: parseRules(initial), won: false, lost: false };
+  const chapter = CHAPTERS[level.chapter];
+  begin(level, { index, custom: null }, {
+    num: `Розділ ${level.chapter + 1} «${chapter.name}» · ${level.inChapter + 1} / ${chapter.levels.length}`,
+    name: level.name,
+    hint: level.hint,
+  });
+}
+
+const workshop = createWorkshop({
+  storage,
+  onPlay: ({ id, level }) => begin(toMap(level), { index: null, custom: { level, id, board: boardOf(level) } }, {
+    num: 'Мій рівень',
+    name: untitled(level),
+    hint: 'Пройди рівень, і ним можна буде поділитися.',
+  }),
+});
+
+// A level from a link: straight into play, whatever was on screen. It is never written to the player's progress.
+function startShared(level) {
+  workshop.closeAll();
+  $('#notice').close();
+  begin(toMap(level), { index: null, custom: { level } }, {
+    num: 'Рівень від іншого гравця',
+    name: untitled(level),
+    hint: 'Цей рівень склав інший гравець. На твій прогрес у грі він не впливає.',
+  });
+}
+
+const LINK_ERRORS = {
+  newer: 'Його створено в новішій версії гри. Онови сторінку й відкрий посилання ще раз.',
+  big: 'Він завеликий для цієї гри. Попроси автора надіслати інше посилання.',
+  broken: 'Посилання пошкоджене або неповне. Попроси автора скопіювати його ще раз.',
+};
+
+/** Opens the level in the page's address, if there is one. Returns whether a level started. */
+function openLink() {
+  const code = codeFromHash(location.hash);
+  if (code === null) return false;
+  const r = decodeLevel(code);
+  if (r.ok) { startShared(r.level); return true; }
+  dropLink();
+  $('#notice-text').textContent = LINK_ERRORS[r.error];
+  if (!$('#notice').open) $('#notice').showModal();
+  return false;
+}
+// The address keeps the link while its level is in play, so a reload stays on it.
+function dropLink() {
+  if (codeFromHash(location.hash) !== null) history.replaceState(null, '', location.pathname + location.search);
+}
+window.addEventListener('hashchange', openLink);
+
+function begin(map, which, text) {
+  if (which.index !== null || which.custom.id) dropLink();
+  const initial = loadLevel(map);
+  game = { ...which, ...newAttempt(initial), rules: parseRules(initial), won: false, lost: false };
   renderer.layout(game.state);
   renderer.reset(game.state);
-  const chapter = CHAPTERS[level.chapter];
-  $('#level-num').textContent = `Розділ ${level.chapter + 1} «${chapter.name}» · ${level.inChapter + 1} / ${chapter.levels.length}`;
-  $('#level-name').textContent = level.name;
-  $('#hint').textContent = level.hint;
+  $('#level-num').textContent = text.num;
+  $('#level-name').textContent = text.name;
+  $('#hint').textContent = text.hint;
+  $('#edit-own').hidden = !game.custom?.id;
   hideBanner();
   showMenu(false);
   toggleRules(false);
@@ -57,7 +115,7 @@ function turn(dir) {
   const prev = game.state;
   const r = step(prev, dir);
   if (!r.changed) { if (dir !== 'wait') sfx('bump'); return; }
-  recordMove(game, r.state);
+  recordMove(game, r.state, dir);
   game.rules = r.rules;
   renderer.sync(game.state, false, prev);
 
@@ -102,7 +160,8 @@ function restart() {
 
 function win() {
   game.won = true;
-  saveWin(storage, progress, LEVELS[game.index].name);
+  if (!game.custom) saveWin(storage, progress, LEVELS[game.index].name);
+  else if (game.custom.id) workshop.solved(game.custom.id, game.custom.board, attemptDirs(game));
   sfx('win');
   renderer.confetti(game.state);
   setTimeout(() => { if (game?.won) showBanner('won'); }, 450);
@@ -110,7 +169,9 @@ function win() {
 
 function next() {
   if (!game) return;
-  if (game.index + 1 < LEVELS.length) startLevel(game.index + 1);
+  if (game.custom?.id) workshop.edit(game.custom.id);
+  else if (game.custom) showMenu(true);
+  else if (game.index + 1 < LEVELS.length) startLevel(game.index + 1);
   else showMenu(true);
 }
 
@@ -156,7 +217,17 @@ function showBanner(kind) {
   b.hidden = false;
   b.dataset.kind = kind;
   const last = game.index + 1 >= LEVELS.length;
-  if (kind === 'won') {
+  if (kind === 'won' && game.custom) {
+    // Fixed text and a number only: the level's title comes from a stranger and never goes into innerHTML.
+    const main = !game.custom.id ? '<button class="btn primary" data-act="next">До меню</button><button class="btn" data-act="own">Скласти свій рівень</button>'
+      : workshop.canShare(game.custom.id) ? '<button class="btn primary" data-act="share-own">Поділитися</button><button class="btn" data-act="next">Змінити</button>'
+      : '<button class="btn primary" data-act="next">Змінити</button>';
+    b.innerHTML = `
+      <h2>Рівень пройдено!</h2>
+      <p>Ходів: ${game.moves}</p>
+      <div class="row">${main}<button class="btn" data-act="undo">Скасувати хід</button></div>`;
+    focusBanner('.primary');
+  } else if (kind === 'won') {
     b.innerHTML = `
       <h2>Рівень пройдено!</h2>
       <p>${last ? 'Це був останній рівень. Чудова робота!' : `Ходів: ${game.moves}`}</p>
@@ -165,7 +236,7 @@ function showBanner(kind) {
         <button class="btn" data-act="undo">Скасувати хід</button>
       </div>
       <small>Enter — далі</small>`;
-    b.querySelector('[data-act=next]').focus({ preventScroll: true });
+    focusBanner('[data-act=next]');
   } else {
     b.innerHTML = `
       <h2>Нікого немає під правилом «ТИ»</h2>
@@ -175,6 +246,10 @@ function showBanner(kind) {
         <button class="btn" data-act="restart">Заново (R)</button>
       </div>`;
   }
+}
+// The banner comes a moment after the win; the player may have opened the menu or a window by then.
+function focusBanner(sel) {
+  if ($('#menu').hidden && !document.querySelector('dialog[open]')) $('#banner').querySelector(sel).focus({ preventScroll: true });
 }
 function hideBanner() { $('#banner').hidden = true; }
 
@@ -200,7 +275,7 @@ function showMenu(open) {
   grid.replaceChildren();
   const fold = matchMedia(FOLD_MENU).matches;
   const next = LEVELS.find((l) => isUnlocked(l) && !progress.done.has(l.name));
-  const openChapter = game ? LEVELS[game.index].chapter : (next ? next.chapter : 0);
+  const openChapter = game && !game.custom ? LEVELS[game.index].chapter : (next ? next.chapter : 0);
   CHAPTERS.forEach((chapter, ci) => {
     const head = document.createElement('h3');
     head.className = 'chapter-head';
@@ -287,6 +362,7 @@ const KEYMAP = {
 let lastKeyTime = 0;
 
 window.addEventListener('keydown', (e) => {
+  if (document.querySelector('dialog[open]')) return; // the editor and the other windows have their own keys
   if (document.body.classList.contains('rules-open') && e.code === 'Escape') { toggleRules(false); e.preventDefault(); return; }
   if (!$('#menu').hidden) {
     if (e.code === 'Escape' && game) { showMenu(false); e.preventDefault(); }
@@ -414,6 +490,10 @@ document.addEventListener('click', (e) => {
   else if (act === 'next') next();
   else if (act === 'mute') toggleMute();
   else if (act === 'close-menu') showMenu(false);
+  else if (act === 'own') workshop.openList();
+  else if (act === 'edit-own') workshop.edit(game.custom.id);
+  else if (act === 'share-own') workshop.share(game.custom.id);
+  else if (act === 'close-notice') $('#notice').close();
 });
 
 // Phones: rules and hint live in a bottom sheet.
@@ -483,8 +563,10 @@ async function boot() {
   updateMuteButton();
   renderer.resize();
   const firstUnfinished = LEVELS.findIndex((l) => !progress.done.has(l.name) && isUnlocked(l));
-  startLevel(firstUnfinished === -1 ? 0 : firstUnfinished);
-  if (progress.done.size) showMenu(true);
+  if (!openLink()) {
+    startLevel(firstUnfinished === -1 ? 0 : firstUnfinished);
+    if (progress.done.size) showMenu(true);
+  }
   requestAnimationFrame(frame);
 }
 boot();

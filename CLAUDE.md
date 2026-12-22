@@ -4,9 +4,10 @@ Browser puzzle (Baba Is You-like, Ukrainian words). Plain ES modules, no build s
 
 ## Layout
 - `index.html`, `style.css`, `manifest.webmanifest`, `sw.js`, `icons/`, `fonts/`.
+- Players' own levels: `src/share.js` (level ↔ link text, strict decoder), `src/own.js` (localStorage, one key per level `slovo-zakon:own:<id>`, max 20, the author's winning moves), `src/workshop.js` (list, editor, share window). `main.js` plays them with `game.index = null` and `game.custom`.
 - `src/engine.js` (rules + moves), `src/render.js`, `src/sound.js`, `src/main.js`, `src/progress.js` (saved progress: one key per won level plus a sound key, so two tabs can't erase each other's wins or mute), `src/attempt.js` (move count + undo history of one attempt), `src/levels.js` + `src/levels/chN.js` (each level stores its `solution`).
 - `tools/solve.mjs` (shortest-solution search), `tools/replay.mjs` (play moves, draw the board), `tools/lib.mjs`.
-- `tests/`: engine tests, PWA checks, the service worker's cache cleanup and start-page keying (`sw.test.js`), two-tab saves (`progress.test.js`), move count and outcome across restart/undo (`attempt.test.js`), the real game in headless Chromium (`browser.test.js`: banner move count, undoing a lost restart, another tab's save while the menu is open, the phone menu folded by chapter, the current level's card resuming the attempt; skipped without `playwright-core`, found here or in `~/claude/arcade`), every level's stored solution must win.
+- `tests/`: engine tests, PWA checks, the service worker's cache cleanup and start-page keying (`sw.test.js`), two-tab saves (`progress.test.js`), move count and outcome across restart/undo (`attempt.test.js`), the real game in headless Chromium (`browser.test.js`: banner move count, undoing a lost restart, another tab's save while the menu is open, the phone menu folded by chapter, the current level's card resuming the attempt), the editor and shared links by touch and mouse (`workshop.test.js`), link format (`share.test.js`), stored own levels (`own.test.js`); the browser tests share `browser-env.js` and are skipped without `playwright-core`, found here or in `~/claude/arcade`, every level's stored solution must win.
 - `docs/ROADMAP.md` (rows, v1.0 milestone, decisions) and `docs/CHECKPOINTS.md` (newest on top).
 
 ## Commands
@@ -17,6 +18,8 @@ Browser puzzle (Baba Is You-like, Ukrainian words). Plain ES modules, no build s
 - Replay: `node tools/replay.mjs <chapter> <level> ["UURR..."]`.
 
 ## Rules
+- Links to players' levels must keep working: never reorder `TILES` or change the version 1 format in `src/share.js`; a new tile or a bigger board means version 2 that still reads version 1.
+- Text from a link (the title) is a stranger's: `textContent` only, never `innerHTML`. A shared or own level never writes `slovo-zakon:won:*`.
 - After adding or changing a level, update its `solution` and run `node --test`.
 - PWA cache: add any new loaded file (new `src/levels/chN.js`, module, font, icon) to `CORE` in `sw.js`; `tests/pwa.test.js` checks the list.
 - Cache name: `.github/workflows/pages.yml` builds `_site/` with `node tools/build-site.mjs`, which ships only the game files (`SHIP` list) and sets `CACHE` in the built `sw.js` to `slovo-zakon-<first 12 chars of the commit SHA>`, then deploys with `actions/deploy-pages`. The deploy runs only once Settings → Pages → Source is "GitHub Actions"; until then Pages serves the branch and the hand-set `CACHE` in the source `sw.js` is what players get, so keep bumping it by hand (`v4` → `v5`) until the switch. After the switch the source value no longer matters. Every cache name must start with `slovo-zakon-`: activation deletes only older caches with that prefix, because `ifurs.github.io` also hosts other games (`tests/sw.test.js`).

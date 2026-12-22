@@ -2,6 +2,15 @@
 
 Newest on top.
 
+## 2026-12-22 · Level editor and shared links · E1, E2 (branch `claude/week-1222`)
+
+- «Мої рівні» in the level menu: list (play, change, share, delete), editor (tiles by tap or drag, a word follows the finger, eraser, undo, 5×5 to 15×14), share window. New modules `src/share.js` (level ↔ link), `src/own.js` (storage), `src/workshop.js` (windows).
+- Sharing needs the author's win on the same board; the moves are stored and replayed before the link is shown. A shared level opens straight into play as «Рівень від іншого гравця» and writes nothing to the campaign's progress. Broken, oversized and newer links get their own message, then the game goes on.
+- Engine, for boards the campaign never has: a pushed stack moves as one (one object used to jump two cells, even off the board), `MAX_OBJS` = 1000 stops transformations that double every turn, and a row of stacks no longer takes exponential time.
+- An independent review found seven problems, all fixed with tests: a level the browser couldn't store was lost on closing the editor; the same level in two tabs was overwritten; an invisible character between spaces in a title blocked saving; a double tap on «Видалити» deleted; resizing during a stroke; focus behind the menu after a quick Enter; a wrong word in the roadmap.
+- `CACHE` `v9` → `v10`, three modules added to `CORE`. `tests/browser-env.js` now holds the server and browser that `browser.test.js` and `workshop.test.js` share.
+- Check: `npm test` → `ℹ pass 290`, `ℹ fail 0`. 100 random levels survive encode and decode; the build-solve-share-open test runs by touch at 375×812 under `/slovo-zakon/` and `/`. A link also opens offline. Not checked: a real phone, the system share sheet (`navigator.share`), Safari.
+
 ## 2026-12-21 · Evening pass (branch `claude/evening-1221`)
 
 - Phone menu folded by chapter (IDEAS): on a narrow (≤ 700 px) or short (≤ 500 px) screen only the chapter of the level in play (or of the next level to solve) is open; the other eight are one-line headers (`button[aria-expanded]`, ▸/▾) that open and close with a tap. Wide screens keep every chapter open. At 375×812 the menu is ~1500 px tall instead of ~5500; at 844×390 ~980 px.

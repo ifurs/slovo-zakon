@@ -1,7 +1,7 @@
 // Service worker: the game works offline once it has been opened.
 // Strategy: network first (online you always get the latest version, and the copy is refreshed),
 // the cached copy when offline.
-const CACHE = 'slovo-zakon-v9';
+const CACHE = 'slovo-zakon-v10';
 const CORE = [
   './',
   'index.html',
@@ -18,6 +18,9 @@ const CORE = [
   'src/main.js',
   'src/attempt.js',
   'src/progress.js',
+  'src/share.js',
+  'src/own.js',
+  'src/workshop.js',
   'src/engine.js',
   'src/render.js',
   'src/sound.js',

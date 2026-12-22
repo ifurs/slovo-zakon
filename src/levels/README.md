@@ -1,5 +1,8 @@
 # Level design guide
 
+For the campaign's levels. Players' own levels come from the in-game editor (`src/workshop.js`): the same tiles, one per
+cell, 5×5 to 15×14, no `extra`.
+
 Each chapter is a file `src/levels/chN.js` exporting `{ name, levels: [...] }`.
 A level is:
 
@@ -57,6 +60,8 @@ Words (text tiles):
   `СЛОВО ЦЕ ВИР`… apply to the words. Words never transform (`СЛОВО ЦЕ ЇЖАК` does nothing).
 - **Objects with no properties** are decoration: you walk through them.
 - **The board edge** blocks everything.
+- **Objects sharing a cell** are pushed together, as one.
+- **A board holds at most 1000 objects** (`MAX_OBJS`): transformations into several kinds stop adding more there.
 - **A turn:**
   1. every ТИ object moves in the input direction (front-most first, so a line of ТИ walks together);
      pushing: ШТОВХ objects are pushed along (a chain must be free to move), СТОП blocks

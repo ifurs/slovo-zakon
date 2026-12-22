@@ -26,10 +26,17 @@ Codex reviewed the S1.5 diff (5 findings). Each was confirmed in the code first.
 | R4.4 | Another tab's save rebuilt the open menu and moved focus to the current level | done: a sound change leaves the menu alone; a win updates marks, locks and chapter counts in place (`refreshMenu`), so focus and scroll stay. `browser.test.js`: focus level 3, the other tab mutes and wins, Enter opens level 3. |
 | R4.5 | The move-count test checked `a.moves`, not what the player sees | done: `browser.test.js` presses → , R and the 10-move solution in Chromium and reads «Ходів: 10» from the banner. Skipped where `playwright-core` is missing (CI). |
 
+## Level editor (2026-12-22)
+
+| ID | Row | Status | Notes |
+|---|---|---|---|
+| E1 | Make your own level and share it as a link | done | «Мої рівні» in the menu: list, editor, share window. The whole level is in the link (`#level=1.…`), checked strictly on opening; sharing needs the author's own win on the same board; a shared level opens straight into play and never touches campaign progress; at most 20 own levels, kept locally. |
+| E2 | Engine safe for boards the campaign never has | done | Stacked pushables moved apart and could leave the board; mutual transformations doubled the objects every turn; a row of stacks took exponential time. Every stored campaign solution still wins. |
+
 ## Later (not v1.0)
 
 - L1: Switch Settings → Pages → Source to "GitHub Actions" so `tools/build-site.mjs` names the cache per commit and the hand bump stops (held for Ivan).
-- L2: A chapter 10, or a level editor with a share code.
+- L2: A chapter 10. (The level editor is done: E1 above.)
 - L3: Hint ladder (a second, stronger hint after N restarts).
 
 ## Decisions
@@ -42,3 +49,8 @@ Codex reviewed the S1.5 diff (5 findings). Each was confirmed in the code first.
 - 2026-12-15: Progress moved from one `slovo-zakon:v2` record to a key per won level plus a sound key (Codex R4.1–R4.2), superseding the 2026-12-14 "one key" call: merge-on-write still raced when two tabs read before either wrote, and a per-level key needs no lock. Old saves still load (v2 and v1 are read, never rewritten), so nobody loses progress.
 - 2026-12-15: The browser checks (`tests/browser.test.js`) run under `node --test` when `playwright-core` is found here or in `~/claude/arcade`, and skip otherwise, so CI stays dependency-free.
 - 2026-12-15: `CACHE` `v6` → `v7` (main.js, progress.js and attempt.js changed; Pages still serves the branch).
+- 2026-12-22: Own levels: one tile per cell, 5×5 to 15×14. 15 columns are 24 px each on a 375 px phone, the smallest that can still be tapped; the campaign's 20 columns would not be.
+- 2026-12-22: The level sits after `#`, not in the query: browsers don't send it to the server, and the offline start page keeps working. Letters and digits only, so messengers don't cut the link or read `_` as markup.
+- 2026-12-22: The link does not carry the author's solution (it would be a spoiler). So a hand-made link can hold an unsolvable level; the editor can't make one.
+- 2026-12-22: A proof is the board plus the winning moves, replayed before sharing. A new title or an undone change keeps it; any other board needs a new win.
+- 2026-12-22: The editor is in Ukrainian only, like the rest of the game.

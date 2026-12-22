@@ -4,51 +4,15 @@
 // Needs playwright-core and a cached Chromium (here, or in ~/claude/arcade); skipped when they're missing (CI).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { homedir } from 'node:os';
-import { join, extname, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { skip, startGame, stopGame, load } from './browser-env.js';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
-function findPlaywright() {
-  for (const base of [root, join(homedir(), 'claude/arcade/')]) {
-    try { return createRequire(join(base, 'package.json'))('playwright-core'); } catch { /* try the next one */ }
-  }
-  return null;
-}
-const pw = findPlaywright();
-const skip = pw ? false : 'playwright-core not installed';
-
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
-let server, browser, url;
-before(async () => {
-  if (skip) return;
-  server = createServer(async (req, res) => {
-    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
-    const file = path.endsWith('/') ? path + 'index.html' : path;
-    try {
-      const body = await readFile(join(root, file));
-      res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
-      res.end(body);
-    } catch {
-      res.writeHead(404).end();
-    }
-  });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  url = `http://127.0.0.1:${server.address().port}/`;
-  browser = await pw.chromium.launch();
-});
-after(async () => {
-  await browser?.close();
-  await new Promise((r) => (server ? server.close(r) : r()));
-});
+let browser, url;
+before(async () => { ({ browser, url } = await startGame()); });
+after(stopGame);
 
 async function open(ctx) {
   const page = await ctx.newPage();
-  await page.goto(url);
-  await page.waitForFunction(() => window.__game?.());
+  await load(page, url);
   return page;
 }
 const keys = async (page, ...codes) => { for (const c of codes) await page.keyboard.press(c); };

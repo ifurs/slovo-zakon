@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadLevel, step, parseRules, has } from '../src/engine.js';
+import { loadLevel, step, parseRules, has, MAX_OBJS } from '../src/engine.js';
 
 const lvl = (...map) => loadLevel({ map });
 const find = (s, name) => s.objs.find((o) => o.name === name);
@@ -203,4 +203,32 @@ test('ЕХО: a no-op input is not remembered', () => {
   let r = step(s, 'right');          // real move
   const again = step(r.state, 'wait'); // rock echoes right
   assert.equal(find(again.state, 'rock').x, 4);
+});
+
+// Boards the campaign never has, but a player's own level (or a crafted link) can.
+test('a stack of pushable objects moves as one and stays on the board', () => {
+  const s = lvl('H=1....', 'A=C&R..', 'C=4.R=4', '.......', '...ha..');
+  const at = (st, n) => find(st, n).x;
+  let r = step(s, 'right');
+  assert.deepEqual([at(r.state, 'crate'), at(r.state, 'rock')], [5, 5], 'both move one cell');
+  r = step(r.state, 'right');
+  assert.deepEqual([at(r.state, 'crate'), at(r.state, 'rock')], [6, 6]);
+  r = step(r.state, 'right');
+  assert.deepEqual([at(r.state, 'hedgehog'), at(r.state, 'crate'), at(r.state, 'rock')], [5, 6, 6], 'the edge blocks the whole stack');
+});
+
+test('objects that keep turning into several others stop multiplying at MAX_OBJS', () => {
+  let s = lvl('H=1.A=C&R', 'C=A&R....', 'R=A&C....', 'h.a......');
+  for (let i = 0; i < 60; i++) s = step(s, i % 2 ? 'left' : 'right').state;
+  assert.ok(s.objs.length <= MAX_OBJS, `${s.objs.length} objects`);
+  assert.ok(find(s, 'hedgehog'), 'the game goes on');
+});
+
+test('pushing a long row of stacks is not exponential', () => {
+  const pad = (x) => x.padEnd(15, '.');
+  const s = lvl(pad('H=1'), pad('A=C&R&K&D'), pad('C=4.R=4'), pad('K=4.D=4'), pad('h' + 'a'.repeat(13)));
+  const t = performance.now();
+  const r = step(s, 'right');
+  assert.equal(find(r.state, 'hedgehog').x, 1, 'the row moves');
+  assert.ok(performance.now() - t < 500, `one turn took ${Math.round(performance.now() - t)} ms`);
 });

@@ -30,6 +30,7 @@
     <nav class="actions">
       <button class="btn hdr-play" data-act="undo" title="Скасувати хід (Z)">↶ <span class="lbl">Скасувати</span></button>
       <button class="btn hdr-play" data-act="restart" title="Почати заново (R)">⟲ <span class="lbl">Заново</span></button>
+      <button class="btn" id="edit-own" data-act="edit-own" title="Змінити свій рівень" hidden>✎ <span class="lbl">Змінити</span></button>
       <button class="btn hdr-rules" data-act="rules" title="Правила і підказка">☷ <span class="lbl">Правила</span></button>
       <button class="btn" data-act="menu" title="Рівні (Esc)">☰ <span class="lbl">Рівні</span></button>
       <button class="btn icon" id="mute" data-act="mute"></button>
@@ -88,10 +89,73 @@
       <div class="menu-actions">
         <button id="menu-close" class="btn" data-act="close-menu">Повернутися до гри</button>
         <button id="menu-restart" class="btn" data-act="restart-from-menu">⟲ Почати рівень заново</button>
+        <button class="btn" data-act="own">✎ Мої рівні</button>
         <button id="install" class="btn" data-act="install" hidden>Встановити гру</button>
       </div>
     </div>
   </div>
+
+  <dialog id="own" class="own" aria-labelledby="own-head">
+    <div class="own-inner">
+      <h2 id="own-head">Мої рівні</h2>
+      <p class="lead">Склади рівень, пройди його й надішли посилання друзям.</p>
+      <ul id="own-list" class="own-list"></ul>
+      <p id="own-note" class="note" role="status"></p>
+      <div class="menu-actions">
+        <button type="button" class="btn primary" data-own="new">+ Новий рівень</button>
+        <button type="button" class="btn" data-own="close">Закрити</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="editor" class="editor" aria-label="Редактор рівня">
+    <div class="ed-top">
+      <button type="button" class="btn" data-ed="close" aria-label="Закрити редактор" title="Закрити (Esc)">‹</button>
+      <input id="ed-title" type="text" maxlength="30" placeholder="Назва рівня" aria-label="Назва рівня" autocomplete="off" enterkeyhint="done">
+      <button type="button" class="btn primary" data-ed="play">▶ Грати</button>
+    </div>
+    <div class="ed-stage"><canvas id="ed-board" tabindex="-1" aria-label="Поле рівня"></canvas></div>
+    <div class="ed-panel">
+      <div class="ed-tools">
+        <button type="button" class="btn" data-tile="." aria-pressed="false">Гумка</button>
+        <button type="button" class="btn" data-ed="undo" aria-label="Скасувати зміну" title="Скасувати зміну (Z)">↶</button>
+        <span class="ed-size" role="group" aria-label="Ширина поля">↔
+          <button type="button" class="btn" data-size="w-" aria-label="Вужче">−</button><b id="ed-w"></b><button type="button" class="btn" data-size="w+" aria-label="Ширше">+</button>
+        </span>
+        <span class="ed-size" role="group" aria-label="Висота поля">↕
+          <button type="button" class="btn" data-size="h-" aria-label="Нижче">−</button><b id="ed-h"></b><button type="button" class="btn" data-size="h+" aria-label="Вище">+</button>
+        </span>
+      </div>
+      <div class="ed-tabs">
+        <button type="button" data-tab="objects">Предмети</button>
+        <button type="button" data-tab="nouns">Іменники</button>
+        <button type="button" data-tab="props">Властивості</button>
+      </div>
+      <div id="ed-palette" class="ed-palette"></div>
+      <div class="ed-foot">
+        <p id="ed-status" class="note" role="status"></p>
+        <button type="button" class="btn" data-ed="share">Поділитися</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="share" class="box" aria-labelledby="share-head">
+    <h2 id="share-head">Поділитися рівнем</h2>
+    <p id="share-name" class="box-name"></p>
+    <input id="share-link" type="text" readonly aria-label="Посилання на рівень">
+    <p id="share-note" class="note" role="status"></p>
+    <div class="row">
+      <button type="button" class="btn primary" data-share="copy" autofocus>Скопіювати</button>
+      <button type="button" class="btn" id="share-send" data-share="send">Надіслати…</button>
+      <button type="button" class="btn" data-share="close">Закрити</button>
+    </div>
+  </dialog>
+
+  <dialog id="notice" class="box" aria-labelledby="notice-head">
+    <h2 id="notice-head">Рівень не відкрився</h2>
+    <p id="notice-text"></p>
+    <div class="row"><button type="button" class="btn primary" data-act="close-notice" autofocus>Добре</button></div>
+  </dialog>
 
   <script type="module" src="src/main.js"></script>
 </body>
