@@ -61,6 +61,10 @@ test('the largest level with the longest title fits the limit', () => {
 // Links already sent must keep working. If this fails, the format changed: make it version 2 instead.
 test('a version 1 link from the day it shipped still opens', () => {
   assert.deepEqual(decodeLevel('1.5540Gd0HO0HI0HSIXZ00LXa0s10o40qZJx'), { ok: true, level: SMALL });
+  // Long runs of one tile are written with the biggest repeats there are: a link is refused unless it is spelled so
+  const big = { title: 'Порожньо', w: 15, h: 14, cells: 'h' + '.'.repeat(208) + 'w' };
+  assert.equal(encodeLevel(big), '1.FE80H10HW0HY0HW0HO0HV0Hk0HW10zzzzzzzzzzzzzzzy2f2R');
+  assert.deepEqual(decodeLevel('1.FE80H10HW0HY0HW0HO0HV0Hk0HW10zzzzzzzzzzzzzzzy2f2R'), { ok: true, level: big });
 });
 
 test('a cut, changed or padded link is broken, never a different level', () => {
@@ -115,6 +119,7 @@ test('titles keep visible characters only', () => {
   assert.equal(cleanTitle('и\u0306жак'), 'йжак', 'composed letters');
   assert.equal(cleanTitle('🦔'.repeat(40)), '🦔'.repeat(15), 'an emoji is never cut in half');
   assert.equal(cleanTitle(undefined), '');
+  assert.equal(cleanTitle('   ' + 'я'.repeat(MAX_TITLE)), 'я'.repeat(MAX_TITLE), 'spaces in front take no room');
   assert.equal(cleanTitle('один \u200F два \u00AD\u200B три'), 'один два три', 'an invisible character between spaces');
   const rand = rng(7), odd = [' ', '\n', '\u200B', '\u200F', '\u0306', '\u1100', '\u1161', '\u0958', '\ufeff', 'и', 'a', '\ud83e', '🦔', '\u2126'];
   for (let i = 0; i < 20000; i++) {

@@ -24,6 +24,9 @@ test('a level is saved, read back, changed and deleted', () => {
   const rec = { id: newId(), level: LEVEL, proof: null };
   assert.equal(saveOwn(s, rec), 'ok');
   assert.deepEqual(readOwn(s, rec.id), rec);
+  const solved = { ...rec, proof: { board: boardOf(LEVEL), moves: 'RRUL.' } };
+  assert.equal(saveOwn(s, solved), 'ok');
+  assert.deepEqual(readOwn(s, rec.id), solved, "the author's own win is kept with the level");
   const changed = { ...rec, level: { ...LEVEL, title: 'Інша назва' } };
   assert.equal(saveOwn(s, changed), 'ok');
   assert.deepEqual(listOwn(s), [changed]);

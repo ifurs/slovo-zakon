@@ -72,6 +72,7 @@ test('v2 combined saves and v1 saves (level indices) still load, under the new k
 test('no storage (blocked or private mode): empty progress, writes do not throw', () => {
   const p = readProgress(null, FIRST);
   assert.equal(p.done.size, 0);
+  assert.equal(p.muted, false, 'a game that cannot read its settings still has sound');
   assert.doesNotThrow(() => saveWin(null, p, 'Двері'));
   assert.ok(p.done.has('Двері'), 'the win still counts for this session');
   const full = { getItem: () => null, key: () => null, length: 0, setItem: () => { throw new Error('QuotaExceededError'); } };
