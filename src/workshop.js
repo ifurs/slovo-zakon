@@ -7,10 +7,10 @@ import { MAX_OWN, OWN_PREFIX, newId, boardOf, isSolved, movesText, winsWith, rea
 
 const $ = (sel) => document.querySelector(sel);
 
-// A new level starts playable: two rules, a hedgehog and an apple.
+// A new level starts playable: two rules, a hedgehog and an apple. The third rule makes the wall, the brush in hand, stop someone.
 const STARTER = {
   title: '', w: 9, h: 9,
-  cells: ['.........', '.H=1.....', '.........', '.........', '.h.....a.', '.........', '.........', '.....A=2.', '.........'].join(''),
+  cells: ['.........', '.H=1.....', '.........', '.........', '.h.....a.', '.........', '.........', '.....A=2.', '.W=3.....'].join(''),
 };
 
 // ЦЕ and І are on both word tabs: every rule needs them.

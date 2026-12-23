@@ -65,6 +65,20 @@ test('another tab\'s sound toggle and win leave the menu\'s focused level where 
   await ctx.close();
 });
 
+test('on a phone the first level says what to do on the board, until the first move; the second one does not', { skip }, async () => {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+  const page = await open(ctx);
+  const tip = () => page.evaluate(() => { const e = document.querySelector('#goal-tip'), r = e.getBoundingClientRect(); return getComputedStyle(e).display === 'none' ? null : { text: e.textContent, fits: r.left >= 0 && r.right <= innerWidth && r.top >= 0 }; });
+  await page.evaluate(() => window.__level(0));
+  const first = await tip();
+  assert.ok(first && /яблука/.test(first.text) && first.fits, JSON.stringify(first));
+  await keys(page, 'ArrowRight');
+  assert.equal(await tip(), null, 'gone after the first move');
+  await page.evaluate(() => window.__level(1));
+  assert.equal(await tip(), null);
+  await ctx.close();
+});
+
 test('on a phone the level menu keeps «Повернутися до гри» on screen, and a tap on it resumes the same attempt', { skip }, async () => {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
   const page = await open(ctx);

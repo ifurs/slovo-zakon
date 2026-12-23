@@ -108,6 +108,7 @@ function begin(map, which, text) {
   toggleRules(false);
   updateRules();
   updateRotateTip();
+  updateGoalTip();
 }
 
 function turn(dir) {
@@ -127,7 +128,7 @@ function turn(dir) {
   else sfx('step');
 
   updateRules();
-  if (game.history.length === 1) updateRotateTip();
+  if (game.history.length === 1) { updateRotateTip(); updateGoalTip(); }
   game.lost = r.lost;
   if (r.won) win();
   else if (r.lost) showBanner('lost');
@@ -506,6 +507,13 @@ function updateRotateTip() {
   const tip = $('#rotate-tip');
   const portraitPhone = matchMedia('(max-width: 820px) and (orientation: portrait)').matches;
   tip.hidden = !(game && portraitPhone && game.history.length === 0 && renderer.tile < 27 && game.state.w > game.state.h);
+}
+
+// The first level and a level from a friend say what to do on the board itself; the others leave the hint in its sheet.
+function updateGoalTip() {
+  const shared = game?.custom && !game.custom.id;
+  $('#goal-tip').textContent = shared ? 'Рівень від друга. Стань на те, що — ПЕРЕМОГА.' : 'Веди їжака до яблука: свайпом або кнопками.';
+  $('#goal-tip').hidden = !(game && game.history.length === 0 && (shared || game.index === 0));
 }
 
 function toggleMute() {

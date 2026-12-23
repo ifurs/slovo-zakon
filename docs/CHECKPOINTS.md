@@ -2,6 +2,12 @@
 
 Newest on top.
 
+## 2026-12-23 · What a stranger tripped over on the live site
+
+- A brand-new level in the editor now has «СТІНА ЦЕ СТОП»: the wall is the brush in hand, and without the rule the hedgehog walked through the walls a new player drew.
+- On a phone the goal was only in the «правила» sheet. The first level and a level from a link now say what to do on the board, until the first move. The other campaign levels stay as they were.
+- `CACHE` `v11` → `v12`. New tests in `tests/workshop.test.js` and `tests/browser.test.js`; all 294 pass.
+
 ## 2026-12-22 · The editor explains its words, bigger buttons · B18 (branch `claude/week-b18`)
 
 - On «Властивості» the line under the palette says what the chosen word does («ВИР: зникає разом з усім, що на нього потрапить.»); before a choice it says to pick one. A new player can open the editor before the campaign has taught the words. The texts are `PROP_HELP` in `src/workshop.js`, checked against the engine's rules.

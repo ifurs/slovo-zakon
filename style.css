@@ -249,11 +249,17 @@ kbd {
 }
 
 /* Sheet bits (only used on phones; hidden on desktop). */
-.sheet-head, .hdr-rules, .sheet-backdrop, .rotate-tip { display: none; }
+.sheet-head, .hdr-rules, .sheet-backdrop, .rotate-tip, .goal-tip { display: none; }
 .rotate-tip {
   position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%);
   background: rgba(23, 27, 36, 0.92); border: 1px solid var(--border); border-radius: 999px;
   padding: 5px 12px; font-size: 12px; color: var(--muted); white-space: nowrap; pointer-events: none;
+}
+
+/* What to do, until the first move: on a phone the hint itself is a tap away. */
+.goal-tip {
+  position: absolute; left: 50%; top: 4px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); box-sizing: border-box; text-align: center;
+  background: rgba(23, 27, 36, 0.92); border: 1px solid var(--border); border-radius: 14px; padding: 6px 12px; font-size: 14px; line-height: 1.35; pointer-events: none;
 }
 
 /* Phones (portrait and landscape): the board gets the screen; rules and hint open in a sheet. */
@@ -277,7 +283,7 @@ kbd {
   .actions .lbl { display: none; }
   .hdr-play { display: none; }
   .dpad { display: flex; }
-  .rotate-tip:not([hidden]) { display: block; }
+  .rotate-tip:not([hidden]), .goal-tip:not([hidden]) { display: block; }
 }
 @media (prefers-reduced-motion: reduce) { .side { transition: none !important; } }
 

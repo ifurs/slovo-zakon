@@ -128,6 +128,20 @@ test('by touch at 375×812: build a level, solve it, share it, and open the link
   await ctx.close();
 });
 
+test('a wall drawn in a brand-new level stops the hedgehog', { skip }, async () => {
+  const ctx = await browser.newContext(PHONE);
+  await seed(ctx, V2_SAVE);
+  const page = await open(ctx, folderUrl);
+  await page.locator('#menu [data-act=own]').tap();
+  await page.locator('[data-own=new]').tap();
+  await tapCell(page, 3, 4); // the brush in hand is a wall; the hedgehog stands at 1, 4 and the apple at 7, 4
+  await page.locator('[data-ed=play]').tap();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  const x = await page.evaluate(() => { const g = window.__game(); return g.state.objs.find((o) => o.name === 'hedgehog')?.x; });
+  assert.equal(x, 2, 'stopped in front of the wall');
+  await ctx.close();
+});
+
 test('any change to the board asks for a new win; undoing it, or a new title, does not', { skip }, async () => {
   const ctx = await browser.newContext(PHONE);
   const board = encodeLevel({ ...SMALL, title: '' });
